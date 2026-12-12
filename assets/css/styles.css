@@ -22,6 +22,21 @@ button:focus {
   outline: none;
 }
 
+/* ─── Credits / external links (readability on dark theme) ───────────────────── */
+.credits a {
+  color: #78a9df;
+}
+
+/* Visited links stay distinguishable but remain readable on #222. */
+.credits a:visited {
+  color: #a9c9ec;
+}
+
+.credits a:hover,
+.credits a:focus {
+  color: #fff;
+}
+
 /* ─── Start Map ──────────────────────────────────────────────────────────────── */
 
 #start-map-container {

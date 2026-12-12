@@ -16,7 +16,7 @@
     <!-- Link to external CSS -->
     <link
       rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css"
     />
     <link rel="stylesheet" href="assets/css/styles.css" />
   </head>
@@ -79,247 +79,15 @@
     </div>
 
     <div id="start-map-container">
-      <img
+      <div class="start-map-frame" id="start-map-frame">
+        <img
         src="assets/img/homemap.png"
         alt="Start Map"
-        usemap="#map-links"
         id="start-map-image"
         draggable="false"
       />
-
-      <!-- Define clickable areas -->
-      <map name="map-links">
-        <area
-          id="forlorn-muskeg"
-          alt="Forlorn Muskeg"
-          title="Forlorn Muskeg"
-          href="javascript:void(0);"
-          coords="1747,1332,2046,1394"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('forlorn-muskeg')"
-        />
-        <area
-          id="broken-railroad"
-          alt="Broken Railroad"
-          title="Broken Railroad"
-          href="javascript:void(0);"
-          coords="1312,1266,1628,1329"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('broken-railroad')"
-        />
-        <area
-          id="mountain-town"
-          alt="Mountain Town"
-          title="Mountain Town"
-          href="javascript:void(0);"
-          coords="1587,795,1876,855"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('mountain-town')"
-        />
-        <area
-          id="hushed-river-valley"
-          alt="Hushed River Valley"
-          title="Hushed River Valley"
-          href="javascript:void(0);"
-          coords="1405,366,1769,429"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('hushed-river-valley')"
-        />
-        <area
-          id="keepers-pass"
-          alt="Keeper's Pass"
-          title="Keeper's Pass"
-          href="javascript:void(0);"
-          coords="2222,567,2485,643"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('keepers-pass')"
-        />
-        <area
-          id="bleak-inlet"
-          alt="Bleak Inlet"
-          title="Bleak Inlet"
-          href="javascript:void(0);"
-          coords="2358,1570,2585,1629"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('bleak-inlet')"
-        />
-        <area
-          id="the-ravine"
-          alt="The Ravine"
-          title="The Ravine"
-          href="javascript:void(0);"
-          coords="2459,1212,2662,1294"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('ravine')"
-        />
-        <area
-          id="winding-river"
-          alt="Winding River"
-          title="Winding River"
-          href="javascript:void(0);"
-          coords="2459,1132,2715,1192"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('winding-river-&-carter-hydro-dam')"
-        />
-        <area
-          id="pleasant-valley"
-          alt="Pleasant Valley"
-          title="Pleasant Valley"
-          href="javascript:void(0);"
-          coords="2735,735,3035,798"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('pleasant-valley')"
-        />
-        <area
-          id="timberwolf-mountain"
-          alt="Timberwolf Mountain"
-          title="Timberwolf Mountain"
-          href="javascript:void(0);"
-          coords="2938,434,3313,493"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('timberwolf-mountain')"
-        />
-        <area
-          id="ash-canyon"
-          alt="Ash Canyon"
-          title="Ash Canyon"
-          href="javascript:void(0);"
-          coords="3425,300,3650,360"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('ash-canyon')"
-        />
-        <area
-          id="coastal-highway"
-          alt="Coastal Highway"
-          title="Coastal Highway"
-          href="javascript:void(0);"
-          coords="2897,1352,3206,1413"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('coastal-highway')"
-        />
-        <area
-          id="crumbling-highway"
-          alt="Crumbling Highway"
-          title="Crumbling Highway"
-          href="javascript:void(0);"
-          coords="3039,1805,3375,1882"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('crumbling-highway')"
-        />
-        <area
-          id="desolation-point"
-          alt="Desolation Point"
-          title="Desolation Point"
-          href="javascript:void(0);"
-          coords="3225,1548,3540,1611"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('desolation-point')"
-        />
-        <area
-          id="mystery-lake"
-          alt="Mystery Lake"
-          title="Mystery Lake"
-          href="javascript:void(0);"
-          coords="2022,1005,2276,1068"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('mystery-lake')"
-        />
-        <area
-          id="blackrock"
-          alt="Blackrock"
-          title="Blackrock"
-          href="javascript:void(0);"
-          coords="2617,205,2828,265"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('blackrock')"
-        />
-        <area
-          id="far-range-branch-line"
-          alt="Far Range Branch Line"
-          title="Far Range Branch Line"
-          href="javascript:void(0);"
-          coords="741,1591,1127,1667"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('far-range-branch-line')"
-        />
-        <area
-          id="transfer-pass"
-          alt="Transfer Pass"
-          title="Transfer Pass"
-          href="javascript:void(0);"
-          coords="655,1294,924,1356"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('transfer-pass')"
-        />
-        <area
-          id="forsaken-airfield"
-          alt="Forsaken Airfield"
-          title="Forsaken Airfield"
-          href="javascript:void(0);"
-          coords="193,1379,524,1440"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('forsaken-airfield')"
-        />
-        <area
-          id="sundered-pass"
-          alt="Sundered Pass"
-          title="Sundered Pass"
-          href="javascript:void(0);"
-          coords="589,945,860,1008"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('sundered-pass')"
-        />
-        <area
-          id="zone-of-contamination"
-          alt="Zone of Contamination"
-          title="Zone of Contamination"
-          href="javascript:void(0);"
-          coords="814,1176,1093,1269"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('zone-of-contamination')"
-        />
-        <area
-          id="tftft-transitional-cave"
-          alt="TFTFT Transitional Cave"
-          title="TFTFT Transitional Cave"
-          href="javascript:void(0);"
-          coords="610,1060,780,1140"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('transition-cave')"
-        />
-        <area
-          id="tftft-langston-mine"
-          alt="Langston Mine"
-          title="Langston Mine"
-          href="javascript:void(0);"
-          coords="910,1035,1025,1100"
-          shape="rect"
-          class="area-element"
-          onclick="loadMap('langston-mine')"
-        />
-      </map>
+        <div id="hotspot-layer" class="hotspot-layer" role="group" aria-label="Kartenregionen"></div>
+      </div>
     </div>
     <div id="overlay-container"></div>
     <!-- Map Image Wrapper -->
@@ -432,6 +200,6 @@
 
     <!-- Link to external JS -->
     <script src="assets/js/maps-data.js"></script>
-    <script src="assets/js/script.js"></script>
+    <script type="module" src="assets/js/main.js"></script>
   </body>
 </html>

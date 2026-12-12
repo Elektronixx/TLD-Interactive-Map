@@ -25,21 +25,14 @@ button:focus {
 /* ─── Start Map ──────────────────────────────────────────────────────────────── */
 
 #start-map-container {
-width: 100%;
-flex: 1;
-min-height: 0;
-display: flex;
-align-items: center;
-justify-content: center;
+  width: 100%;
 }
 
 #start-map-image {
-display: block;
-max-width: 100%;
-max-height: 100dvh;
-width: auto;
-height: auto;
-touch-action: none;
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none; /* FIX: prevents browser swipe gestures stealing touch events */
 }
 
 /* ─── Map Viewer ─────────────────────────────────────────────────────────────── */
@@ -834,4 +827,62 @@ body.map-open .annotation-toolbar {
   .image-container img {
     max-width: 90vw;
   }
+}
+
+/* ══ Refactor: start-map frame + hotspot overlay (ultra-wide fix) ══ */
+#start-map-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.start-map-frame {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  max-width: 100%;
+}
+
+#start-map-image {
+  display: block;
+  max-width: 100%;
+  max-height: 100dvh; /* ← the actual ultra-wide fix: height-capped, centered */
+  width: auto;
+  height: auto;
+}
+
+.hotspot-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.hotspot {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 6px;
+  touch-action: manipulation;
+}
+
+.hotspot:hover,
+.hotspot:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+  outline: 2px solid rgba(255, 214, 90, 0.95);
+  outline-offset: -2px;
+}
+
+.hotspot.pulse {
+  animation: hotspot-pulse 1.1s ease-in-out 3;
+}
+
+@keyframes hotspot-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 214, 90, 0); }
+  50%      { box-shadow: 0 0 0 8px rgba(255, 214, 90, 0.45); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hotspot.pulse { animation: none; }
 }

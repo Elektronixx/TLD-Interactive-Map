@@ -14,9 +14,15 @@ export function showMap(mapId, resetView = true) {
   if (mapImageUrl) {
     const img = document.querySelector('#map-image img');
     img.onload = () => {
-      if (state.currentMapId === mapId) window.requestAnimationFrame(syncAnnotationLayers);
+      if (state.currentMapId === mapId) {
+        setAnnotationStatus('Saved locally');
+        window.requestAnimationFrame(syncAnnotationLayers);
+      }
     };
     img.onerror = () => {
+      // Stale loads (e.g. empty src when returning to the start map)
+      // must not report errors for the map that is currently shown.
+      if (state.currentMapId !== mapId) return;
       img.alt = 'This region map could not be loaded. Check your internet connection and try again.';
       setAnnotationStatus('Map image could not be loaded', true);
     };

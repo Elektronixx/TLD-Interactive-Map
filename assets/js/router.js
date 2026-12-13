@@ -10,7 +10,11 @@ export function showMap(mapId, resetView = true) {
     image.style.top = '0px';
   });
 
-  const mapImageUrl = state.maps[mapId] && state.maps[mapId][state.currentCategory];
+  const mapEntry = state.maps[mapId];
+  const mapImageUrl = mapEntry && mapEntry[state.currentCategory];
+  // Mirrored catalogues carry the original Steam URL under "source" — used
+  // as a one-time fallback if the local file is missing or broken.
+  const fallbackUrl = mapEntry && mapEntry.source && mapEntry.source[state.currentCategory];
   if (mapImageUrl) {
     const img = document.querySelector('#map-image img');
     img.onload = () => {
@@ -23,6 +27,11 @@ export function showMap(mapId, resetView = true) {
       // Stale loads (e.g. empty src when returning to the start map)
       // must not report errors for the map that is currently shown.
       if (state.currentMapId !== mapId) return;
+      // Local mirror file missing or broken: try the original Steam URL once.
+      if (fallbackUrl && img.src !== fallbackUrl) {
+        img.src = fallbackUrl;
+        return;
+      }
       img.alt = 'This region map could not be loaded. Check your internet connection and try again.';
       setAnnotationStatus('Map image could not be loaded', true);
     };

@@ -29,14 +29,17 @@ jobs:
         working-directory: assets/js
         run: node update-maps.js
 
-      - name: Commit and push updated map catalogues
+      - name: Commit and push updated catalogues and images
         run: |
           if git diff --quiet; then
-            echo "No map catalogue changes"
+            echo "No changes — nothing to commit"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ -d img ]; then
+            git add img
+          fi
           git add assets/js/maps.json assets/js/maps-data.js
-          git commit -m "Update map catalogues"
+          git commit -m "Update map catalogues and image mirror"
           git push

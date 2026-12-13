@@ -1,5 +1,5 @@
 import { state } from './state.js';
-import { ANNOTATION_STORAGE_KEY, cancelPendingRoute, createDefaultAnnotationState, finishPendingRoute, getSelectedRoute, normalizeShapeKind, normalizeShapeSize, removeSelectedRoutePoint, renderRoutes, resetCurrentFog, saveAnnotationState, setActiveTool, setAnnotationStatus, setFogBrushMode, setFogVisibility, syncAnnotationControls, syncAnnotationLayers, updateRouteButtons } from './annotations.js';
+import { ANNOTATION_STORAGE_KEY, cancelPendingRoute, clearAnnotationHistory, createDefaultAnnotationState, finishPendingRoute, getSelectedRoute, normalizeShapeKind, normalizeShapeSize, removeSelectedRoutePoint, renderRoutes, resetCurrentFog, saveAnnotationState, setActiveTool, setAnnotationStatus, setFogBrushMode, setFogVisibility, syncAnnotationControls, syncAnnotationLayers, updateRouteButtons } from './annotations.js';
 import { mapTransitions } from './data/transitions.js';
 import { loadMap } from './router.js';
 import { applyTransform } from './viewport.js';
@@ -117,6 +117,7 @@ document.getElementById('clear-annotation-data').addEventListener('click', () =>
 
   localStorage.removeItem(ANNOTATION_STORAGE_KEY);
   state.annotationState = createDefaultAnnotationState();
+  clearAnnotationHistory();
   state.pendingRoutePoints = [];
   state.routePointerPoint = null;
   state.selectedRouteId = null;

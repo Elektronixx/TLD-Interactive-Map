@@ -470,12 +470,16 @@ body.map-open .annotation-toolbar {
 .annotation-toolbar__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 10px;
   line-height: 1.2;
 }
 
 .annotation-status {
+  /* Pin status text and the undo/redo buttons to the right edge so
+     "Map notes" stays alone on the left, as before the history buttons. */
+  margin-left: auto;
   color: #a9c7aa;
   font-size: 12px;
 }
@@ -900,4 +904,124 @@ body.map-open .annotation-toolbar {
 
 @media (prefers-reduced-motion: reduce) {
   .hotspot.pulse { animation: none; }
+}
+
+/* ─── Zoom controls (map view) ────────────────────────────────────────────── */
+
+.zoom-controls {
+  position: fixed;
+  right: 20px;
+  bottom: 86px; /* stacked above the 54px home button */
+  display: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 6px;
+  background: #222;
+  border: 2px solid #fff;
+  border-radius: 8px;
+  z-index: 1000;
+  user-select: none;
+}
+
+body.map-open .zoom-controls {
+  display: flex;
+}
+
+.zoom-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 36px;
+  padding: 0;
+  color: #fff;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.zoom-controls button:hover:not(:disabled) {
+  background: #3a3f44;
+}
+
+.zoom-controls button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.zoom-level {
+  padding: 3px 0;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
+  text-align: center;
+}
+
+.zoom-separator {
+  margin: 3px 4px;
+  border-top: 1px solid #555;
+}
+
+/* ─── Annotation history (undo / redo) ───────────────────────────────────── */
+
+.annotation-history {
+  display: flex;
+  gap: 6px;
+}
+
+.annotation-history button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: #ddd;
+  background: #222;
+  border: 1px solid #777;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.annotation-history button:hover:not(:disabled) {
+  color: #fff;
+  background: #444;
+  border-color: #aaa;
+}
+
+.annotation-history button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ─── Erase: area delete ─────────────────────────────────────────────────── */
+
+.tool-options-hint {
+  margin: 10px 0 0;
+  color: #aaa;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.area-preview {
+  position: absolute;
+  z-index: 6;
+  display: none;
+  border: 2px dashed #ffb347;
+  background: rgb(255 179 71 / 12%);
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  .zoom-controls {
+    right: 16px;
+    bottom: 72px;
+  }
+
+  .zoom-controls button {
+    width: 38px;
+    height: 34px;
+  }
 }

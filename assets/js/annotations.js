@@ -20,6 +20,7 @@ export function createDefaultAnnotationState() {
       shapeSize: 8,
       shapeColor: '#ef5350',
       routeColor: '#ffb347',
+      areaDelete: false,
     },
     maps: {},
   };
@@ -102,6 +103,80 @@ export function saveAnnotationState() {
     setAnnotationStatus('Local storage is full', true);
     return false;
   }
+}
+
+// ─── Undo / Redo history ─────────────────────────────────────────────────────
+// Snapshot-based: every mutating annotation action pushes a deep copy of the
+// maps object before it changes. History is scoped to the current map —
+// switching maps resets it. Settings changes are not part of the history.
+const HISTORY_LIMIT = 15;
+const annotationHistory = { past: [], future: [], mapId: null };
+
+function serializeMaps() {
+  return JSON.stringify(state.annotationState.maps);
+}
+
+function ensureHistoryScope() {
+  if (annotationHistory.mapId !== state.currentMapId) {
+    annotationHistory.past = [];
+    annotationHistory.future = [];
+    annotationHistory.mapId = state.currentMapId;
+  }
+}
+
+function commitHistorySnapshot(snapshot) {
+  annotationHistory.past.push(snapshot);
+  if (annotationHistory.past.length > HISTORY_LIMIT) annotationHistory.past.shift();
+  annotationHistory.future = [];
+  updateHistoryButtons();
+}
+
+export function pushAnnotationHistory() {
+  if (!state.currentMapId) return;
+  ensureHistoryScope();
+  commitHistorySnapshot(serializeMaps());
+}
+
+export function clearAnnotationHistory() {
+  annotationHistory.past = [];
+  annotationHistory.future = [];
+  annotationHistory.mapId = state.currentMapId;
+  updateHistoryButtons();
+}
+
+function restoreMapsSnapshot(snapshot) {
+  state.annotationState.maps = JSON.parse(snapshot);
+  // Selections may reference annotations that no longer exist.
+  state.selectedRouteId = null;
+  state.selectedRoutePointIndex = null;
+  state.routePointDrag = null;
+  saveAnnotationState();
+  syncAnnotationLayers();
+  updateHistoryButtons();
+}
+
+export function undoAnnotation() {
+  ensureHistoryScope();
+  if (!annotationHistory.past.length) return;
+  annotationHistory.future.push(serializeMaps());
+  restoreMapsSnapshot(annotationHistory.past.pop());
+  setAnnotationStatus('Undone');
+}
+
+export function redoAnnotation() {
+  ensureHistoryScope();
+  if (!annotationHistory.future.length) return;
+  annotationHistory.past.push(serializeMaps());
+  restoreMapsSnapshot(annotationHistory.future.pop());
+  setAnnotationStatus('Redone');
+}
+
+export function updateHistoryButtons() {
+  ensureHistoryScope();
+  const undoButton = document.getElementById('undo-annotation');
+  const redoButton = document.getElementById('redo-annotation');
+  if (undoButton) undoButton.disabled = annotationHistory.past.length === 0;
+  if (redoButton) redoButton.disabled = annotationHistory.future.length === 0;
 }
 
 export function createAnnotationId(prefix) {
@@ -309,6 +384,7 @@ export function updateBrushPreview(point) {
 export function resetCurrentFog() {
   const mapData = getMapAnnotations();
   if (!mapData) return;
+  pushAnnotationHistory();
   mapData.fog = null;
   fillFogCanvas();
   saveAnnotationState();
@@ -386,6 +462,9 @@ export function renderShapes() {
     shape.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
       if (state.activeTool === 'erase') {
+        // Area-delete mode: let the press bubble up so the map stage can
+        // start a selection rectangle instead.
+        if (state.annotationState.settings.areaDelete) return;
         event.preventDefault();
         event.stopPropagation();
         removeShape(shapeData.id);
@@ -403,6 +482,7 @@ export function addShape(point) {
   const mapData = getMapAnnotations();
   if (!mapData || !point) return;
 
+  pushAnnotationHistory();
   const selectedShape = document.querySelector('input[name="shape-kind"]:checked');
   const shapeKind = normalizeShapeKind(selectedShape && selectedShape.value);
   const shapeSize = normalizeShapeSize(document.getElementById('shape-size').value);
@@ -428,6 +508,7 @@ export function addShape(point) {
 export function removeShape(shapeId) {
   const mapData = getMapAnnotations();
   if (!mapData) return;
+  pushAnnotationHistory();
   mapData.shapes = mapData.shapes.filter((shape) => shape.id !== shapeId);
   saveAnnotationState();
   renderShapes();
@@ -557,6 +638,7 @@ export function renderRoutes() {
     polyline.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
       if (state.activeTool === 'erase') {
+        if (state.annotationState.settings.areaDelete) return; // area mode owns the drag
         event.preventDefault();
         event.stopPropagation();
         removeRoute(route.id);
@@ -586,7 +668,12 @@ export function renderRoutes() {
           event.preventDefault();
           event.stopPropagation();
           state.selectedRoutePointIndex = pointIndex;
-          state.routePointDrag = { routeId: route.id, pointIndex, pointerId: event.pointerId };
+          state.routePointDrag = {
+            routeId: route.id,
+            pointIndex,
+            pointerId: event.pointerId,
+            historySnapshot: serializeMaps(),
+          };
           mapStage.setPointerCapture(event.pointerId);
           syncRouteControls();
           renderRoutes();
@@ -650,6 +737,7 @@ export function addRoutePoint(point) {
 export function finishPendingRoute() {
   const mapData = getMapAnnotations();
   if (!mapData || state.pendingRoutePoints.length < 2) return;
+  pushAnnotationHistory();
   const route = {
     id: createAnnotationId('route'),
     points: state.pendingRoutePoints.map((point) => ({ ...point })),
@@ -680,6 +768,7 @@ export function cancelPendingRoute() {
 export function removeRoute(routeId) {
   const mapData = getMapAnnotations();
   if (!mapData) return;
+  pushAnnotationHistory();
   mapData.routes = mapData.routes.filter((route) => route.id !== routeId);
   if (state.selectedRouteId === routeId) clearRouteSelection();
   saveAnnotationState();
@@ -692,6 +781,7 @@ export function removeSelectedRoutePoint() {
   if (!route || !Number.isInteger(state.selectedRoutePointIndex)) return;
   if (state.selectedRoutePointIndex < 0 || state.selectedRoutePointIndex >= route.points.length) return;
 
+  pushAnnotationHistory();
   route.points.splice(state.selectedRoutePointIndex, 1);
   state.selectedRoutePointIndex = null;
   state.routePointDrag = null;
@@ -709,6 +799,7 @@ export function moveSelectedRoutePoint(event, point) {
   const route = mapData && mapData.routes.find((item) => item.id === state.routePointDrag.routeId);
   if (!route || !route.points[state.routePointDrag.pointIndex]) return false;
   route.points[state.routePointDrag.pointIndex] = point;
+  state.routePointDrag.moved = true;
   renderRoutes();
   event.preventDefault();
   return true;
@@ -718,6 +809,11 @@ export function finishRoutePointDrag(event) {
   if (!state.routePointDrag || event.pointerId !== state.routePointDrag.pointerId) return;
   if (mapStage.hasPointerCapture(event.pointerId)) {
     mapStage.releasePointerCapture(event.pointerId);
+  }
+  // Only record history when the joint actually moved — a plain grab/click
+  // must not create an undo step.
+  if (state.routePointDrag.moved) {
+    commitHistorySnapshot(state.routePointDrag.historySnapshot);
   }
   state.routePointDrag = null;
   saveAnnotationState();
@@ -735,7 +831,7 @@ export const toolHelp = {
   fog: 'Use Reveal to clear explored ground or Restore fog to correct mistakes.',
   shape: 'Choose a shape, size, and colour, then click the map to place it.',
   route: 'Draw a route or click one to edit it. Drag joints to move; right-click or Delete removes one.',
-  erase: 'Click a custom shape or route to remove it.',
+  erase: 'Click a shape or route to remove it, or enable Area delete and drag a rectangle.',
 };
 
 export function setActiveTool(tool) {
@@ -747,6 +843,9 @@ export function setActiveTool(tool) {
     if (state.pendingRoutePoints.length) cancelPendingRoute();
     state.routeDraftLabel = '';
     clearRouteSelection();
+  }
+  if (state.activeTool === 'erase' && tool !== 'erase' && areaDrag) {
+    cancelAreaDrag();
   }
   state.activeTool = tool;
 
@@ -795,9 +894,11 @@ export function syncAnnotationControls() {
   state.annotationState.settings.shapeSize = shapeSize;
   state.annotationState.settings.shapeColor = shapeColor;
   state.annotationState.settings.routeColor = routeColor;
+  state.annotationState.settings.areaDelete = Boolean(state.annotationState.settings.areaDelete);
   delete state.annotationState.settings.markerIcon;
 
   document.getElementById('fog-toggle').checked = Boolean(state.annotationState.settings.fogEnabled);
+  document.getElementById('area-delete-toggle').checked = state.annotationState.settings.areaDelete;
   document.getElementById('fog-brush-size').value = String(brushSize);
   document.getElementById('fog-brush-output').textContent = `${brushSize} m`;
   syncFogBrushModeControls();
@@ -815,6 +916,129 @@ export function syncAnnotationControls() {
 // Lives here (not passages.js) so the module graph stays acyclic:
 // passages.js -> annotations.js is one-way.
 const mapStage = document.getElementById('map-stage');
+
+// ─── Erase: area delete ──────────────────────────────────────────────────────
+// With "Area delete" enabled, a drag on the map removes every shape whose
+// centre lies inside the rectangle and every route whose points or segments
+// intersect it. Fog is intentionally untouched (the Explore tool covers fog).
+let areaDrag = null; // { pointerId, start, end } in normalized map coordinates
+
+function pointInArea(point, area) {
+  return (
+    point.x >= area.minX && point.x <= area.maxX &&
+    point.y >= area.minY && point.y <= area.maxY
+  );
+}
+
+function segmentsIntersect(p1, p2, p3, p4) {
+  const cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const d1 = cross(p3, p4, p1);
+  const d2 = cross(p3, p4, p2);
+  const d3 = cross(p1, p2, p3);
+  const d4 = cross(p1, p2, p4);
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
+    ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+}
+
+function segmentIntersectsArea(start, end, area) {
+  if (pointInArea(start, area) || pointInArea(end, area)) return true;
+  const corners = [
+    { x: area.minX, y: area.minY },
+    { x: area.maxX, y: area.minY },
+    { x: area.maxX, y: area.maxY },
+    { x: area.minX, y: area.maxY },
+  ];
+  for (let index = 0; index < 4; index += 1) {
+    if (segmentsIntersect(start, end, corners[index], corners[(index + 1) % 4])) return true;
+  }
+  return false;
+}
+
+function routeIntersectsArea(route, area) {
+  const points = Array.isArray(route.points) ? route.points : [];
+  if (points.some((point) => pointInArea(point, area))) return true;
+  for (let index = 1; index < points.length; index += 1) {
+    if (segmentIntersectsArea(points[index - 1], points[index], area)) return true;
+  }
+  return false;
+}
+
+function areaFromDrag(start, end) {
+  const area = {
+    minX: Math.min(start.x, end.x),
+    maxX: Math.max(start.x, end.x),
+    minY: Math.min(start.y, end.y),
+    maxY: Math.max(start.y, end.y),
+  };
+  // Ignore plain clicks — only real drags delete anything.
+  if (area.maxX - area.minX < 0.004 && area.maxY - area.minY < 0.004) return null;
+  return area;
+}
+
+function updateAreaPreview() {
+  const preview = document.getElementById('area-preview');
+  if (!preview) return;
+  const area = areaDrag && areaFromDrag(areaDrag.start, areaDrag.end);
+  if (!area) {
+    preview.style.display = 'none';
+    return;
+  }
+  preview.style.display = 'block';
+  preview.style.left = `${area.minX * 100}%`;
+  preview.style.top = `${area.minY * 100}%`;
+  preview.style.width = `${(area.maxX - area.minX) * 100}%`;
+  preview.style.height = `${(area.maxY - area.minY) * 100}%`;
+}
+
+function hideAreaPreview() {
+  const preview = document.getElementById('area-preview');
+  if (preview) preview.style.display = 'none';
+}
+
+function cancelAreaDrag() {
+  if (!areaDrag) return;
+  if (mapStage.hasPointerCapture(areaDrag.pointerId)) {
+    mapStage.releasePointerCapture(areaDrag.pointerId);
+  }
+  areaDrag = null;
+  hideAreaPreview();
+}
+
+function finishAreaDrag(event) {
+  if (!areaDrag || event.pointerId !== areaDrag.pointerId) return;
+  if (mapStage.hasPointerCapture(event.pointerId)) {
+    mapStage.releasePointerCapture(event.pointerId);
+  }
+  const area = areaFromDrag(areaDrag.start, areaDrag.end);
+  areaDrag = null;
+  hideAreaPreview();
+  if (area) deleteInArea(area);
+}
+
+function deleteInArea(area) {
+  const mapData = getMapAnnotations();
+  if (!mapData) return;
+
+  const shapes = mapData.shapes.filter((shape) => !pointInArea(shape, area));
+  const routes = mapData.routes.filter((route) => !routeIntersectsArea(route, area));
+  const removed =
+    (mapData.shapes.length - shapes.length) +
+    (mapData.routes.length - routes.length);
+
+  if (!removed) {
+    setAnnotationStatus('Nothing inside the area');
+    return;
+  }
+
+  pushAnnotationHistory();
+  mapData.shapes = shapes;
+  mapData.routes = routes;
+  clearRouteSelection();
+  saveAnnotationState();
+  renderShapes();
+  renderRoutes();
+  setAnnotationStatus(removed === 1 ? 'Deleted 1 annotation' : `Deleted ${removed} annotations`);
+}
 
 function finishFogStroke(event) {
   if (!state.fogDrawing) return;
@@ -837,6 +1061,7 @@ mapStage.addEventListener('pointerdown', (event) => {
   event.stopPropagation();
 
   if (state.activeTool === 'fog') {
+    pushAnnotationHistory();
     state.fogDrawing = true;
     state.fogPointerId = event.pointerId;
     state.lastFogPoint = point;
@@ -847,12 +1072,25 @@ mapStage.addEventListener('pointerdown', (event) => {
     addShape(point);
   } else if (state.activeTool === 'route') {
     addRoutePoint(point);
+  } else if (state.activeTool === 'erase' && state.annotationState.settings.areaDelete) {
+    areaDrag = { pointerId: event.pointerId, start: point, end: point };
+    mapStage.setPointerCapture(event.pointerId);
+    updateAreaPreview();
   }
 });
 
 mapStage.addEventListener('pointermove', (event) => {
   if (!state.currentMapId) return;
   const point = clientPointToMap(event.clientX, event.clientY);
+
+  if (areaDrag && event.pointerId === areaDrag.pointerId) {
+    if (point) {
+      areaDrag.end = point;
+      updateAreaPreview();
+    }
+    event.preventDefault();
+    return;
+  }
 
   if (moveSelectedRoutePoint(event, point)) return;
 
@@ -872,10 +1110,12 @@ mapStage.addEventListener('pointermove', (event) => {
 mapStage.addEventListener('pointerup', (event) => {
   finishFogStroke(event);
   finishRoutePointDrag(event);
+  finishAreaDrag(event);
 });
 mapStage.addEventListener('pointercancel', (event) => {
   finishFogStroke(event);
   finishRoutePointDrag(event);
+  cancelAreaDrag();
 });
 mapStage.addEventListener('pointerleave', () => {
   if (!state.fogDrawing) updateBrushPreview(null);
@@ -884,3 +1124,40 @@ mapStage.addEventListener('pointerleave', () => {
     renderRoutes();
   }
 });
+
+// ─── Toolbar wiring: undo/redo, area-delete toggle, keyboard shortcuts ───────
+const undoAnnotationButton = document.getElementById('undo-annotation');
+if (undoAnnotationButton) undoAnnotationButton.addEventListener('click', undoAnnotation);
+
+const redoAnnotationButton = document.getElementById('redo-annotation');
+if (redoAnnotationButton) redoAnnotationButton.addEventListener('click', redoAnnotation);
+
+const areaDeleteToggleInput = document.getElementById('area-delete-toggle');
+if (areaDeleteToggleInput) {
+  areaDeleteToggleInput.addEventListener('change', () => {
+    state.annotationState.settings.areaDelete = areaDeleteToggleInput.checked;
+    saveAnnotationState();
+  });
+}
+
+document.addEventListener('keydown', (event) => {
+  if (!state.currentMapId || !(event.ctrlKey || event.metaKey)) return;
+  const target = event.target;
+  if (
+    target &&
+    (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+  ) {
+    return;
+  }
+  const key = event.key.toLowerCase();
+  if (key === 'z') {
+    event.preventDefault();
+    if (event.shiftKey) redoAnnotation();
+    else undoAnnotation();
+  } else if (key === 'y') {
+    event.preventDefault();
+    redoAnnotation();
+  }
+});
+
+updateHistoryButtons();

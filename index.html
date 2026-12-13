@@ -110,6 +110,7 @@
           <div id="route-label-layer" class="map-layer route-label-layer"></div>
           <div id="shape-layer" class="map-layer shape-layer"></div>
           <div id="brush-preview" class="brush-preview" aria-hidden="true"></div>
+          <div id="area-preview" class="area-preview" aria-hidden="true"></div>
         </div>
       </div>
     </div>
@@ -118,6 +119,14 @@
       <div class="annotation-toolbar__header">
         <strong>Map notes</strong>
         <span id="annotation-status" class="annotation-status" role="status">Saved locally</span>
+        <div class="annotation-history" role="group" aria-label="Undo and redo">
+          <button id="undo-annotation" type="button" disabled aria-label="Undo" title="Undo (Ctrl+Z)">
+            <i class="fas fa-rotate-left" aria-hidden="true"></i>
+          </button>
+          <button id="redo-annotation" type="button" disabled aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
+            <i class="fas fa-rotate-right" aria-hidden="true"></i>
+          </button>
+        </div>
       </div>
 
       <div class="tool-buttons" role="toolbar" aria-label="Choose an annotation tool">
@@ -190,8 +199,34 @@
         </button>
       </div>
 
+      <div class="tool-options erase-options" data-options-for="erase" hidden>
+        <label class="toggle-row" for="area-delete-toggle">
+          <span>Area delete</span>
+          <input id="area-delete-toggle" type="checkbox" />
+        </label>
+        <p class="tool-options-hint">
+          Drag a rectangle to remove every shape and route inside it.
+          Click-to-remove stays active while this is off.
+        </p>
+      </div>
+
       <p id="tool-help" class="tool-help">Drag to pan. Use the mouse wheel or pinch to zoom.</p>
     </aside>
+
+    <!-- Zoom controls (map view only) -->
+    <div id="zoom-controls" class="zoom-controls" role="group" aria-label="Map zoom">
+      <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">
+        <i class="fas fa-plus" aria-hidden="true"></i>
+      </button>
+      <span id="zoom-level" class="zoom-level">100%</span>
+      <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">
+        <i class="fas fa-minus" aria-hidden="true"></i>
+      </button>
+      <span class="zoom-separator" aria-hidden="true"></span>
+      <button id="zoom-fit" type="button" aria-label="Fit map to screen" title="Fit to screen">
+        <i class="fas fa-expand" aria-hidden="true"></i>
+      </button>
+    </div>
 
     <!-- Home button at the bottom-right -->
     <button id="homeButton" class="home-button">

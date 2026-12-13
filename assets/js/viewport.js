@@ -1,13 +1,28 @@
 import { state } from './state.js';
 // Single source of truth — pan + zoom both applied as transform on the img
 
+export const ZOOM_MIN = 0.5;
+export const ZOOM_MAX = 5;
+
+export function clampZoom(value) {
+  return Math.min(Math.max(value, ZOOM_MIN), ZOOM_MAX);
+}
+
 export function applyTransform() {
   const stage = document.getElementById('map-stage');
   if (stage) stage.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoomLevel})`;
+  // Let the zoom readout follow every zoom source: wheel, pinch, buttons.
+  window.dispatchEvent(new CustomEvent('map:zoomchange', { detail: state.zoomLevel }));
 }
 
 export function resetTransform() {
   state.zoomLevel = 1; state.panX = 0; state.panY = 0;
+  applyTransform();
+}
+
+export function zoomByFactor(factor) {
+  // Round to 2 decimals so repeated button clicks don't drift.
+  state.zoomLevel = clampZoom(Math.round(state.zoomLevel * factor * 100) / 100);
   applyTransform();
 }
 
@@ -31,7 +46,7 @@ document.querySelectorAll('.image-container').forEach((map) => {
     if (!map.classList.contains('active')) return;
     e.preventDefault();
     state.zoomLevel += e.deltaY < 0 ? 0.1 : -0.1;
-    state.zoomLevel = Math.min(Math.max(state.zoomLevel, 0.5), 5);
+    state.zoomLevel = clampZoom(state.zoomLevel);
     applyTransform();
   }, { passive: false });
 });
@@ -80,7 +95,7 @@ document.querySelectorAll('.image-container').forEach((map) => {
     if (!map.classList.contains('active') || state.activeTool !== 'pan') return;
     if (e.touches.length === 2 && touchStartDist !== null) {
       const currentDist = getTouchDistance(e.touches);
-      state.zoomLevel = Math.min(Math.max(touchStartZoom * (currentDist / touchStartDist), 0.5), 5);
+      state.zoomLevel = clampZoom(touchStartZoom * (currentDist / touchStartDist));
     } else if (e.touches.length === 1) {
       state.panX = touchStartPanX + (e.touches[0].clientX - touchStartX);
       state.panY = touchStartPanY + (e.touches[0].clientY - touchStartY);

@@ -7,6 +7,7 @@ import { loadMap, showStartMap } from './router.js';
 import './annotations.js';
 import './difficulty.js';
 import './viewport.js';
+import './zoom-controls.js';
 import './passages.js';
 import './ui.js';
 import './hotspots.js';

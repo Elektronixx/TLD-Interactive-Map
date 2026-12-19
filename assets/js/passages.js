@@ -10,8 +10,8 @@ transitionMenu.className = 'transition-popup';
 transitionMenu.style.display = 'none';
 document.body.appendChild(transitionMenu);
 
-// Hide the menu if clicking outside of it
-document.addEventListener('mousedown', (e) => {
+// Hide the menu if pressing outside of it (mouse, touch, pen).
+document.addEventListener('pointerdown', (e) => {
   if (!transitionMenu.contains(e.target)) {
     transitionMenu.style.display = 'none';
   }
@@ -19,8 +19,6 @@ document.addEventListener('mousedown', (e) => {
 
 // --- Passage Click Coordinates Logic ---
 export const mapContainer = document.querySelector('#map-image');
-let clickStartX = 0;
-let clickStartY = 0;
 
 mapContainer.addEventListener('contextmenu', (event) => {
   if (!state.currentMapId) return;
@@ -155,6 +153,7 @@ document.addEventListener('keydown', (event) => {
 
   if (event.key === 'Escape') {
     event.preventDefault();
+    transitionMenu.style.display = 'none';
     setActiveTool('pan');
     return;
   }
@@ -176,93 +175,82 @@ document.addEventListener('keydown', (event) => {
 syncAnnotationControls();
 setActiveTool('pan');
 
-mapContainer.addEventListener('mousedown', (e) => {
-  clickStartX = e.clientX;
-  clickStartY = e.clientY;
-});
+// ─── Passage hit-testing via Pointer Events ───────────────────────────────────
+// One coordinate conversion + one hit test, shared by tap detection and the
+// mouse/pen hover cursor. Taps work identically on touch (no hover there).
 
-mapContainer.addEventListener('mouseup', (e) => {
-  if (!state.currentMapId || state.activeTool !== 'pan') return;
+const TAP_MAX_MOVE = 5; // px — beyond this the press was a pan/pinch
+let press = null; // { pointerId, x, y } for the first pointer only
 
-  const moveX = Math.abs(e.clientX - clickStartX);
-  const moveY = Math.abs(e.clientY - clickStartY);
-  if (moveX > 5 || moveY > 5) return; // User was panning, not clicking
+function clientToNatural(clientX, clientY) {
+  const img = mapContainer.querySelector('img');
+  if (!img || !img.naturalWidth || !img.naturalHeight) return null;
+  const rect = img.getBoundingClientRect();
+  if (
+    clientX < rect.left || clientX > rect.right ||
+    clientY < rect.top || clientY > rect.bottom
+  ) return null;
+  return {
+    x: (clientX - rect.left) * (img.naturalWidth / rect.width),
+    y: (clientY - rect.top) * (img.naturalHeight / rect.height),
+  };
+}
 
+function transitionAt(clientX, clientY) {
   const transitions = mapTransitions[state.currentMapId];
-  if (!transitions) return;
+  const point = clientToNatural(clientX, clientY);
+  if (!transitions || !point) return null;
+  return transitions.find(
+    (t) => point.x >= t.x && point.x <= t.x + t.w &&
+           point.y >= t.y && point.y <= t.y + t.h,
+  ) || null;
+}
 
-  const regionImage = mapContainer.querySelector('img');
-  const rect = regionImage.getBoundingClientRect();
-  const scaleX = rect.width / regionImage.naturalWidth;
-  const scaleY = rect.height / regionImage.naturalHeight;
-  const clickX = (e.clientX - rect.left) / scaleX;
-  const clickY = (e.clientY - rect.top) / scaleY;
-
-  for (const t of transitions) {
-    if (
-      clickX >= t.x && clickX <= t.x + t.w &&
-      clickY >= t.y && clickY <= t.y + t.h
-    ) {
-      // IF MULTIPLE DESTINATIONS (Floating Menu)
-      if (t.targets) {
-        transitionMenu.innerHTML = ''; // Clear old buttons
-        transitionMenu.style.left = `${e.clientX}px`;
-        transitionMenu.style.top = `${e.clientY}px`;
-        transitionMenu.style.display = 'flex';
-
-        t.targets.forEach(dest => {
-          const btn = document.createElement('button');
-          btn.innerText = `To ${dest.name}`;
-          btn.onclick = () => {
-            transitionMenu.style.display = 'none';
-            loadMap(dest.id);
-          };
-          transitionMenu.appendChild(btn);
-        });
-      }
-      // IF SINGLE DESTINATION (Direct Map Load)
-      else if (t.target) {
-        console.log(`Transition detected! Loading: ${t.target}`);
-        loadMap(t.target);
-      }
-      break;
-    }
+function openTransition(transition, clientX, clientY) {
+  if (transition.targets) {
+    transitionMenu.innerHTML = ''; // Clear old buttons
+    transitionMenu.style.left = `${clientX}px`;
+    transitionMenu.style.top = `${clientY}px`;
+    transitionMenu.style.display = 'flex';
+    transition.targets.forEach((dest) => {
+      const btn = document.createElement('button');
+      btn.innerText = `To ${dest.name}`;
+      btn.onclick = () => {
+        transitionMenu.style.display = 'none';
+        loadMap(dest.id);
+      };
+      transitionMenu.appendChild(btn);
+    });
+  } else if (transition.target) {
+    loadMap(transition.target);
   }
+}
+
+mapContainer.addEventListener('pointerdown', (event) => {
+  // First pointer only: a second pointer turns the press into a pinch.
+  if (press || !state.currentMapId || state.activeTool !== 'pan') return;
+  press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
 });
 
-// ─── Hover effect logic (cursor to pointer) ───────────────────────────────────
-mapContainer.addEventListener('mousemove', (e) => {
+mapContainer.addEventListener('pointermove', (event) => {
+  if (event.pointerType === 'touch') return; // no hover on touch
   if (state.dragging || !state.currentMapId || state.activeTool !== 'pan') {
     mapContainer.style.cursor = '';
     return;
   }
-
-  const transitions = mapTransitions[state.currentMapId];
-  if (!transitions) {
-    mapContainer.style.cursor = '';
-    return;
-  }
-
-  const regionImage = mapContainer.querySelector('img');
-  const rect = regionImage.getBoundingClientRect();
-  const scaleX = rect.width / regionImage.naturalWidth;
-  const scaleY = rect.height / regionImage.naturalHeight;
-
-  const hoverX = (e.clientX - rect.left) / scaleX;
-  const hoverY = (e.clientY - rect.top) / scaleY;
-
-  let isHovering = false;
-  
-  for (const t of transitions) {
-    if (
-      hoverX >= t.x && hoverX <= t.x + t.w &&
-      hoverY >= t.y && hoverY <= t.y + t.h
-    ) {
-      isHovering = true;
-      break;
-    }
-  }
-
-  mapContainer.style.cursor = isHovering ? 'pointer' : '';
+  mapContainer.style.cursor = transitionAt(event.clientX, event.clientY) ? 'pointer' : '';
 });
 
+function endPress(event) {
+  if (!press || event.pointerId !== press.pointerId) return;
+  const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+  press = null;
+  if (moved > TAP_MAX_MOVE || !state.currentMapId || state.activeTool !== 'pan') return;
+  const transition = transitionAt(event.clientX, event.clientY);
+  if (transition) openTransition(transition, event.clientX, event.clientY);
+}
+
+mapContainer.addEventListener('pointerup', endPress);
+mapContainer.addEventListener('pointercancel', (event) => {
+  if (press && event.pointerId === press.pointerId) press = null;
+});

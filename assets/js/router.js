@@ -56,7 +56,6 @@ export function loadMap(mapId, updateHistory = true) {
 
   cancelPendingRoute();
   state.currentMapId = mapId;
-  document.querySelectorAll('.highlight-overlay').forEach((el) => el.remove());
   showMap(mapId);
   document.getElementById('start-map-image').style.display = 'none';
   document.querySelector('#images-wrapper').style.display = 'block';

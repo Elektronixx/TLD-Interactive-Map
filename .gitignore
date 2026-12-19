@@ -15,10 +15,6 @@ jspm_packages/
 .env
 *.env
 *.local
-.htmlhintrc
-.prettierrc
-eslint.config.mjs
-.stylelintrc.json
 
 # OS generated files
 .DS_Store

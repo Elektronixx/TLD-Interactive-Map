@@ -829,7 +829,7 @@ export function syncAnnotationLayers() {
 export const toolHelp = {
   pan: 'Drag to pan. Use the mouse wheel or pinch to zoom.',
   fog: 'Use Reveal to clear explored ground or Restore fog to correct mistakes.',
-  shape: 'Choose a shape, size, and colour, then click the map to place it.',
+  shape: 'Choose a shape, size, and color, then click the map to place it.',
   route: 'Draw a route or click one to edit it. Drag joints to move; right-click or Delete removes one.',
   erase: 'Click a shape or route to remove it, or enable Area delete and drag a rectangle.',
 };
@@ -919,7 +919,7 @@ const mapStage = document.getElementById('map-stage');
 
 // ─── Erase: area delete ──────────────────────────────────────────────────────
 // With "Area delete" enabled, a drag on the map removes every shape whose
-// centre lies inside the rectangle and every route whose points or segments
+// center lies inside the rectangle and every route whose points or segments
 // intersect it. Fog is intentionally untouched (the Explore tool covers fog).
 let areaDrag = null; // { pointerId, start, end } in normalized map coordinates
 

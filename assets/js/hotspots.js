@@ -17,7 +17,7 @@ function buildHotspots() {
     btn.className = 'hotspot';
     btn.dataset.region = r.id;
     btn.title = r.name;
-    btn.setAttribute('aria-label', r.name + ' öffnen');
+    btn.setAttribute('aria-label', 'Open ' + r.name);
     btn.style.left = (x1 / MAP_WIDTH) * 100 + '%';
     btn.style.top = (y1 / MAP_HEIGHT) * 100 + '%';
     btn.style.width = ((x2 - x1) / MAP_WIDTH) * 100 + '%';

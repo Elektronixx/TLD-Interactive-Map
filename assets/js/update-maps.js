@@ -203,7 +203,7 @@ function classifyBox(boxHtml) {
     }
   }
 
-  // Fallback: first two image links in box order (previous behaviour).
+  // Fallback: first two image links in box order (previous behavior).
   const links = linksInHtml(boxHtml);
   if (links.length === 0) return null;
   return { pilgrim: links[0], interloper: links[1] || links[0], via: 'link order (fallback)' };
